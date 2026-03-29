@@ -37,6 +37,7 @@ export default function Chamadas() {
       setThemes(res.data);
       if (res.data.length > 0) {
         setThemeId(res.data[0].id.toString());
+        setDate(res.data[0].event_date || '');
       }
     } catch (e) {
       console.error(e);
@@ -45,12 +46,17 @@ export default function Chamadas() {
 
   const fetchData = async () => {
     try {
-      const [attRes, recRes] = await Promise.all([
-        api.get('/attendees'),
-        api.get(`/attendance?date=${date}&theme_id=${themeId}`)
-      ]);
-      
+      const attRes = await api.get('/attendees');
       setAttendees(attRes.data);
+
+      if (!date || !themeId) {
+        setAttendance({});
+        setSavedRecords({});
+        setIsFinalized(false);
+        return;
+      }
+
+      const recRes = await api.get(`/attendance?date=${date}&theme_id=${themeId}`);
       
       const attMap: Record<number, boolean> = {};
       const savedMap: Record<number, boolean> = {};
@@ -140,7 +146,12 @@ export default function Chamadas() {
             <select 
               className="w-full sm:w-auto border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 outline-none bg-white"
               value={themeId}
-              onChange={e => setThemeId(e.target.value)}
+              onChange={e => {
+                const newId = e.target.value;
+                setThemeId(newId);
+                const sel = themes.find(t => t.id.toString() === newId);
+                setDate(sel?.event_date || '');
+              }}
             >
               <option value="">Selecione um tema</option>
               {themes.map(t => (
@@ -150,12 +161,13 @@ export default function Chamadas() {
           </div>
           
           <div className="flex items-center space-x-2 w-full sm:w-auto">
-            <label className="font-medium text-gray-700 whitespace-nowrap">Data:</label>
+            <label className="font-medium text-gray-700 whitespace-nowrap">Data da Aula:</label>
             <input 
               type="date" 
-              className="w-full sm:w-auto border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 outline-none"
+              className="w-full sm:w-auto border border-gray-300 rounded-lg px-3 py-2 bg-gray-50 text-gray-400 cursor-not-allowed outline-none"
               value={date}
-              onChange={e => setDate(e.target.value)}
+              disabled
+              title="A data da chamada é carregada automaticamente a partir da data de evento do tema selecionado"
             />
           </div>
         </div>
@@ -172,7 +184,7 @@ export default function Chamadas() {
           
           <button 
             onClick={() => handleSave(false)}
-            disabled={saving || !themeId || (!canEdit)}
+            disabled={saving || !themeId || !date || (!canEdit)}
             className="flex items-center space-x-2 bg-blue-100 text-blue-700 px-4 py-2 rounded-lg hover:bg-blue-200 transition-colors disabled:opacity-50"
           >
             <Save size={18} />
@@ -181,7 +193,7 @@ export default function Chamadas() {
 
           <button 
             onClick={() => handleSave(true)}
-            disabled={saving || !themeId || (!canEdit)}
+            disabled={saving || !themeId || !date || (!canEdit)}
             className="flex items-center space-x-2 bg-[#1e3a8a] text-white px-4 py-2 rounded-lg hover:bg-blue-800 transition-colors disabled:opacity-50"
           >
             <CheckCircle size={18} />
@@ -263,6 +275,14 @@ export default function Chamadas() {
               <tr>
                 <td colSpan={3} className="p-8 text-center text-gray-500">
                   Selecione um tema para realizar a chamada.
+                </td>
+              </tr>
+            )}
+            {themeId && !date && (
+              <tr>
+                <td colSpan={3} className="p-8 text-center bg-red-50 text-red-600 font-medium border-t border-red-100">
+                  Atenção: Este tema não possui uma "Data de Evento" cadastrada. 
+                  <br/><span className="text-sm font-normal">Edite o tema no menu 'Temas' para fixar uma data e liberar as chamadas.</span>
                 </td>
               </tr>
             )}
