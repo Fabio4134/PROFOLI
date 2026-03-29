@@ -148,9 +148,13 @@ app.get('/api/attendance', async (req, res) => {
 app.post('/api/attendance', async (req, res) => {
     const { date, theme_id, records, finalized } = req.body;
     try {
-        for (const record of records) {
+        const attendeeIds = records.map((r: any) => r.attendee_id);
+        if (attendeeIds.length > 0) {
             await supabase.from('attendance')
-                .delete().eq('attendee_id', record.attendee_id).eq('date', date).eq('theme_id', theme_id);
+                .delete()
+                .eq('date', date)
+                .eq('theme_id', theme_id)
+                .in('attendee_id', attendeeIds);
         }
         const upserts = records.map((r: any) => ({
             attendee_id: r.attendee_id, date, theme_id,
