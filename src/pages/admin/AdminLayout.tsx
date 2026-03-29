@@ -42,8 +42,8 @@ export default function AdminLayout() {
   return (
     <div className="min-h-screen bg-gray-100 flex flex-col md:flex-row">
       {/* Mobile Header */}
-      <div className="md:hidden bg-[#1e3a8a] text-white p-4 flex justify-between items-center z-20">
-        <h1 className="text-xl font-bold tracking-wider">PROFOLI</h1>
+      <div className="md:hidden bg-[#1e3a8a] text-white p-3 flex justify-between items-center z-20">
+        <img src="/logo.png" alt="PROFOLI" className="h-10 w-auto" />
         <button
           onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
           className="p-2 focus:outline-none"
@@ -60,10 +60,12 @@ export default function AdminLayout() {
         w-64 bg-[#1e3a8a] text-white flex flex-col 
         transition-transform duration-300 ease-in-out
       `}>
-        <div className="p-6 text-center border-b border-blue-800 hidden md:block">
-          <h1 className="text-2xl font-bold tracking-wider">PROFOLI</h1>
-          <p className="text-blue-300 text-sm mt-1">Área Administrativa</p>
-          <div className="mt-4 inline-block bg-blue-800 px-3 py-1 rounded-full text-xs font-medium">
+        <div className="p-5 text-center border-b border-blue-800 hidden md:block">
+          <div className="flex justify-center mb-2">
+            <img src="/logo.png" alt="PROFOLI" className="h-24 w-auto" />
+          </div>
+          <p className="text-blue-300 text-xs">Área Administrativa</p>
+          <div className="mt-3 inline-block bg-blue-800 px-3 py-1 rounded-full text-xs font-medium">
             {user?.role === 'admin' ? 'Mestre' : 'Padrão'}
           </div>
         </div>

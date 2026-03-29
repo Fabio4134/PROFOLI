@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Book, ArrowLeft, Download, FileText, Image as ImageIcon, Lock, CheckCircle2, AlertCircle } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import api from '../lib/api';
+import { resolveUrl } from '../lib/resolveUrl';
 
 export default function PublicApostilas() {
   const [themes, setThemes] = useState<any[]>([]);
@@ -147,7 +148,7 @@ export default function PublicApostilas() {
                   {theme.cover_image_url ? (
                     <div className="h-44 overflow-hidden">
                       <img
-                        src={theme.cover_image_url}
+                        src={resolveUrl(theme.cover_image_url)}
                         alt={`Capa: ${theme.title}`}
                         className="w-full h-full object-cover"
                       />
@@ -173,7 +174,8 @@ export default function PublicApostilas() {
                     </p>
 
                     <a
-                      href={theme.file_url}
+                      href={resolveUrl(theme.file_url)}
+                      download={theme.title}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="mt-auto flex items-center justify-center space-x-2 w-full bg-[#1e3a8a] text-white py-3 rounded-lg hover:bg-blue-800 transition-colors font-medium"

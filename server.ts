@@ -13,7 +13,7 @@ const PORT = process.env.PORT ? parseInt(process.env.PORT) : 3001;
 app.use(cors());
 app.use(express.json());
 
-const uploadsDir = path.join(process.cwd(), 'uploads');
+const uploadsDir = path.resolve(process.cwd(), 'uploads');
 if (!fs.existsSync(uploadsDir)) {
   fs.mkdirSync(uploadsDir, { recursive: true });
 }
@@ -323,16 +323,14 @@ app.post('/api/themes', upload.fields([{ name: 'file', maxCount: 1 }, { name: 'c
   const uploadedFile = files?.['file']?.[0];
   const coverFile = files?.['cover']?.[0];
 
-  if (!uploadedFile) return res.status(400).json({ error: 'Arquivo principal obrigatório.' });
-
-  const detectedType = uploadedFile.mimetype || 'application/octet-stream';
+  const detectedType = uploadedFile?.mimetype || null;
 
   const insertData: any = {
-    title,
-    speaker: speaker || null,
-    event_date: event_date || null,
-    file_type: detectedType,
-    file_url: `/uploads/${uploadedFile.filename}`,
+    title: String(title || '').trim(),
+    speaker: String(speaker || '').trim(),
+    event_date: String(event_date || '').trim(),
+    file_type: String(detectedType || '').trim(),
+    file_url: uploadedFile ? `/uploads/${uploadedFile.filename}` : '',
   };
   if (coverFile) insertData.cover_image_url = `/uploads/${coverFile.filename}`;
 
@@ -357,6 +355,30 @@ app.post('/api/themes', upload.fields([{ name: 'file', maxCount: 1 }, { name: 'c
     return res.status(400).json({ error: error.message, details: error });
   }
   res.json({ id: data!.id });
+});
+
+app.post('/api/themes/bulk', async (req, res) => {
+  const { titles } = req.body;
+  if (!titles || !Array.isArray(titles)) {
+    return res.status(400).json({ error: 'Lista de títulos obrigatória.' });
+  }
+
+  const insertData = titles.map(title => ({
+    title,
+    speaker: '',
+    event_date: '',
+    file_type: '',
+    file_url: '',
+    created_at: new Date().toISOString()
+  }));
+
+  const { data, error } = await supabase.from('themes').insert(insertData).select('id');
+
+  if (error) {
+    console.error('THEME BULK INSERT ERROR:', JSON.stringify(error));
+    return res.status(400).json({ error: error.message });
+  }
+  res.json({ success: true, count: data?.length || 0 });
 });
 
 app.put('/api/themes/:id', upload.fields([{ name: 'file', maxCount: 1 }, { name: 'cover', maxCount: 1 }]), async (req, res) => {
@@ -387,14 +409,24 @@ app.put('/api/themes/:id', upload.fields([{ name: 'file', maxCount: 1 }, { name:
 app.delete('/api/themes/:id', async (req, res) => {
   const { id } = req.params;
 
-  // Get theme to delete file if exists
-  const { data: theme } = await supabase.from('themes').select('file_url').eq('id', id).single();
-
-  if (theme && theme.file_url && theme.file_url.startsWith('/uploads/')) {
-    const filePath = path.join(__dirname, theme.file_url);
-    if (fs.existsSync(filePath)) {
-      fs.unlinkSync(filePath);
+  // Get theme to delete files if exist
+  const { data: theme } = await supabase.from('themes').select('file_url, cover_image_url').eq('id', id).single();
+  const deleteFile = (url: string | null) => {
+    if (url) {
+      // Handle both relative /uploads/ and absolute http://host/uploads/ paths
+      const relPath = url.includes('/uploads/') ? url.split('/uploads/')[1] : null;
+      if (relPath) {
+        const filePath = path.join(uploadsDir, relPath);
+        if (fs.existsSync(filePath)) {
+          fs.unlinkSync(filePath);
+        }
+      }
     }
+  };
+
+  if (theme) {
+    deleteFile(theme.file_url);
+    deleteFile(theme.cover_image_url);
   }
 
   const { error } = await supabase.from('themes').delete().eq('id', id);

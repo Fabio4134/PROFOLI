@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Shield, Lock, User, Eye, EyeOff } from 'lucide-react';
+import { Lock, User, Eye, EyeOff } from 'lucide-react';
 import { useAuthStore } from '../store/auth';
 import api from '../lib/api';
 
@@ -44,9 +44,7 @@ export default function LoginPage() {
       <div className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
         <div className="bg-[#1e3a8a] p-8 text-center text-white">
           <div className="flex justify-center mb-4">
-            <div className="bg-white/20 p-4 rounded-full">
-              <Shield size={48} className="text-white" />
-            </div>
+            <img src="/logo.png" alt="PROFOLI" className="h-24 w-auto" />
           </div>
           <h2 className="text-2xl font-bold">Acesso Restrito</h2>
           <p className="text-blue-200 mt-2">Área administrativa do PROFOLI</p>
@@ -78,7 +76,16 @@ export default function LoginPage() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Senha</label>
+              <div className="flex items-center justify-between mb-1">
+                <label className="block text-sm font-medium text-gray-700">Senha</label>
+                <a 
+                  href="#" 
+                  onClick={(e) => { e.preventDefault(); alert('Funcionalidade em desenvolvimento.'); }}
+                  className="text-sm text-blue-600 hover:text-blue-800 font-medium transition-colors"
+                >
+                  Esqueci minha senha
+                </a>
+              </div>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                   <Lock size={18} className="text-gray-400" />
@@ -110,8 +117,18 @@ export default function LoginPage() {
             </button>
           </form>
 
-          <div className="mt-6 text-center">
-            <a href="/" className="text-sm text-blue-600 hover:underline">Voltar para o site</a>
+          <div className="mt-6 pt-6 border-t border-gray-100 text-center flex flex-col items-center gap-3">
+            <p className="text-sm text-gray-600">
+              Não possui acesso?{' '}
+              <a 
+                href="#"
+                onClick={(e) => { e.preventDefault(); alert('Funcionalidade em desenvolvimento.'); }}
+                className="text-blue-600 font-semibold hover:text-blue-800 transition-colors"
+              >
+                Criar login
+              </a>
+            </p>
+            <a href="/" className="text-sm text-gray-500 hover:text-gray-700 transition-colors">Voltar para o site</a>
           </div>
         </div>
       </div>

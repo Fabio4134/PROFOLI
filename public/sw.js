@@ -1,4 +1,4 @@
-const cacheName = 'profoli-v1';
+const cacheName = 'profoli-v2';
 const staticAssets = [
     './',
     './index.html',
@@ -15,6 +15,12 @@ self.addEventListener('install', async event => {
 self.addEventListener('fetch', event => {
     const req = event.request;
     const url = new URL(req.url);
+
+    // Bypass cache for API and Uploads to ensure fresh data and images
+    if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/uploads/')) {
+        event.respondWith(networkAndCache(req));
+        return;
+    }
 
     if (url.origin === location.origin) {
         event.respondWith(cacheFirst(req));
@@ -33,7 +39,10 @@ async function networkAndCache(req) {
     const cache = await caches.open(cacheName);
     try {
         const fresh = await fetch(req);
-        await cache.put(req, fresh.clone());
+        // Only cache successful GET requests
+        if (req.method === 'GET' && fresh.status === 200) {
+            await cache.put(req, fresh.clone());
+        }
         return fresh;
     } catch (e) {
         const cached = await cache.match(req);

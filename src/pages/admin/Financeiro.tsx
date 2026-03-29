@@ -10,7 +10,7 @@ export default function Financeiro() {
   const [deleteConfirmId, setDeleteConfirmId] = useState<number | null>(null);
   const [transactionType, setTransactionType] = useState<'income' | 'expense'>('income');
   const [isExempt, setIsExempt] = useState(false);
-  
+
   const [formData, setFormData] = useState({
     category: '',
     amount: '',
@@ -114,16 +114,64 @@ export default function Financeiro() {
 
   return (
     <div className="space-y-6">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm font-medium text-gray-500">Total Entradas</p>
+              <h3 className="text-2xl font-bold text-emerald-600 mt-1">
+                R$ {transactions.filter(t => t.type === 'income').reduce((acc, t) => acc + t.amount, 0).toFixed(2)}
+              </h3>
+            </div>
+            <div className="bg-emerald-100 p-3 rounded-lg text-emerald-600">
+              <ArrowUpRight size={24} />
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm font-medium text-gray-500">Total Saídas</p>
+              <h3 className="text-2xl font-bold text-red-600 mt-1">
+                R$ {transactions.filter(t => t.type === 'expense').reduce((acc, t) => acc + t.amount, 0).toFixed(2)}
+              </h3>
+            </div>
+            <div className="bg-red-100 p-3 rounded-lg text-red-600">
+              <ArrowDownRight size={24} />
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm font-medium text-gray-500">Saldo Atual</p>
+              <h3 className={`text-2xl font-bold mt-1 ${(transactions.filter(t => t.type === 'income').reduce((acc, t) => acc + t.amount, 0) -
+                  transactions.filter(t => t.type === 'expense').reduce((acc, t) => acc + t.amount, 0)) >= 0
+                  ? 'text-blue-600' : 'text-red-700'
+                }`}>
+                R$ {(transactions.filter(t => t.type === 'income').reduce((acc, t) => acc + t.amount, 0) -
+                  transactions.filter(t => t.type === 'expense').reduce((acc, t) => acc + t.amount, 0)).toFixed(2)}
+              </h3>
+            </div>
+            <div className="bg-blue-100 p-3 rounded-lg text-blue-600">
+              <Plus size={24} />
+            </div>
+          </div>
+        </div>
+      </div>
+
       <div className="flex flex-col sm:flex-row justify-between items-center gap-4">
         <div className="flex space-x-3">
-          <button 
+          <button
             onClick={() => openModal('income')}
             className="flex items-center space-x-2 bg-emerald-600 text-white px-4 py-2 rounded-lg hover:bg-emerald-700 transition-colors"
           >
             <ArrowUpRight size={18} />
             <span>Nova Entrada</span>
           </button>
-          <button 
+          <button
             onClick={() => openModal('expense')}
             className="flex items-center space-x-2 bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 transition-colors"
           >
@@ -131,8 +179,8 @@ export default function Financeiro() {
             <span>Nova Saída</span>
           </button>
         </div>
-        
-        <button 
+
+        <button
           onClick={handleDownloadPDF}
           className="flex items-center space-x-2 bg-gray-800 text-white px-4 py-2 rounded-lg hover:bg-gray-700 transition-colors"
         >
@@ -160,9 +208,8 @@ export default function Financeiro() {
                 <tr key={t.id} className="hover:bg-gray-50 transition-colors">
                   <td className="p-4 text-gray-600">{new Date(t.date).toLocaleDateString('pt-BR')}</td>
                   <td className="p-4">
-                    <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                      t.type === 'income' ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'
-                    }`}>
+                    <span className={`px-2 py-1 rounded-full text-xs font-medium ${t.type === 'income' ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'
+                      }`}>
                       {t.type === 'income' ? 'Entrada' : 'Saída'}
                     </span>
                   </td>
@@ -173,7 +220,7 @@ export default function Financeiro() {
                     {t.type === 'income' ? '+' : '-'} R$ {t.amount.toFixed(2)}
                   </td>
                   <td className="p-4 text-right">
-                    <button 
+                    <button
                       onClick={() => handleDelete(t.id)}
                       className="text-red-500 hover:text-red-700 p-1"
                       title="Excluir"
@@ -199,24 +246,23 @@ export default function Financeiro() {
       {showModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
           <div className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
-            <div className={`p-4 text-white flex justify-between items-center ${
-              transactionType === 'income' ? 'bg-emerald-600' : 'bg-red-600'
-            }`}>
+            <div className={`p-4 text-white flex justify-between items-center ${transactionType === 'income' ? 'bg-emerald-600' : 'bg-red-600'
+              }`}>
               <h3 className="text-lg font-semibold">
                 {transactionType === 'income' ? 'Registrar Entrada' : 'Registrar Saída'}
               </h3>
               <button onClick={() => setShowModal(false)} className="text-white/80 hover:text-white">✕</button>
             </div>
-            
+
             <form onSubmit={handleSubmit} className="p-6 space-y-4">
               {transactionType === 'income' ? (
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Categoria *</label>
-                  <select 
+                  <select
                     required
                     className="w-full border border-gray-300 rounded-lg p-2 focus:ring-2 focus:ring-blue-500 outline-none"
                     value={formData.category}
-                    onChange={e => setFormData({...formData, category: e.target.value})}
+                    onChange={e => setFormData({ ...formData, category: e.target.value })}
                   >
                     <option value="Inscrição">Inscrição</option>
                     <option value="Doação">Doação</option>
@@ -226,11 +272,11 @@ export default function Financeiro() {
               ) : (
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Categoria *</label>
-                  <select 
+                  <select
                     required
                     className="w-full border border-gray-300 rounded-lg p-2 focus:ring-2 focus:ring-blue-500 outline-none"
                     value={formData.category}
-                    onChange={e => setFormData({...formData, category: e.target.value})}
+                    onChange={e => setFormData({ ...formData, category: e.target.value })}
                   >
                     {expenseCategories.map(cat => (
                       <option key={cat} value={cat}>{cat}</option>
@@ -243,10 +289,10 @@ export default function Financeiro() {
                 <div className="space-y-3">
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">Vincular a Inscrito</label>
-                    <select 
+                    <select
                       className="w-full border border-gray-300 rounded-lg p-2 focus:ring-2 focus:ring-blue-500 outline-none"
                       value={formData.attendee_id}
-                      onChange={e => setFormData({...formData, attendee_id: e.target.value})}
+                      onChange={e => setFormData({ ...formData, attendee_id: e.target.value })}
                     >
                       <option value="">Selecione um inscrito...</option>
                       {attendees.map(a => (
@@ -254,19 +300,19 @@ export default function Financeiro() {
                       ))}
                     </select>
                   </div>
-                  
+
                   {formData.attendee_id && (
                     <div className="flex items-center space-x-2 bg-blue-50 p-3 rounded-lg border border-blue-100">
-                      <input 
-                        type="checkbox" 
+                      <input
+                        type="checkbox"
                         id="isExempt"
                         checked={isExempt}
                         onChange={(e) => {
                           setIsExempt(e.target.checked);
                           if (e.target.checked) {
-                            setFormData({...formData, amount: '0'});
+                            setFormData({ ...formData, amount: '0' });
                           } else {
-                            setFormData({...formData, amount: ''});
+                            setFormData({ ...formData, amount: '' });
                           }
                         }}
                         className="w-4 h-4 text-blue-600 rounded border-gray-300 focus:ring-blue-500"
@@ -281,51 +327,50 @@ export default function Financeiro() {
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Valor (R$) *</label>
-                <input 
-                  type="number" 
+                <input
+                  type="number"
                   step="0.01"
-                  required 
+                  required
                   disabled={isExempt}
                   className="w-full border border-gray-300 rounded-lg p-2 focus:ring-2 focus:ring-blue-500 outline-none disabled:bg-gray-100 disabled:text-gray-500"
                   value={formData.amount}
-                  onChange={e => setFormData({...formData, amount: e.target.value})}
+                  onChange={e => setFormData({ ...formData, amount: e.target.value })}
                 />
               </div>
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Data *</label>
-                <input 
-                  type="date" 
-                  required 
+                <input
+                  type="date"
+                  required
                   className="w-full border border-gray-300 rounded-lg p-2 focus:ring-2 focus:ring-blue-500 outline-none"
                   value={formData.date}
-                  onChange={e => setFormData({...formData, date: e.target.value})}
+                  onChange={e => setFormData({ ...formData, date: e.target.value })}
                 />
               </div>
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Descrição</label>
-                <textarea 
+                <textarea
                   className="w-full border border-gray-300 rounded-lg p-2 focus:ring-2 focus:ring-blue-500 outline-none"
                   rows={3}
                   value={formData.description}
-                  onChange={e => setFormData({...formData, description: e.target.value})}
+                  onChange={e => setFormData({ ...formData, description: e.target.value })}
                 ></textarea>
               </div>
 
               <div className="flex justify-end space-x-3 pt-4">
-                <button 
+                <button
                   type="button"
                   onClick={() => setShowModal(false)}
                   className="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
                 >
                   Cancelar
                 </button>
-                <button 
+                <button
                   type="submit"
-                  className={`px-4 py-2 text-white rounded-lg transition-colors ${
-                    transactionType === 'income' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-red-600 hover:bg-red-700'
-                  }`}
+                  className={`px-4 py-2 text-white rounded-lg transition-colors ${transactionType === 'income' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-red-600 hover:bg-red-700'
+                    }`}
                 >
                   Salvar
                 </button>
@@ -344,13 +389,13 @@ export default function Financeiro() {
             <h3 className="text-xl font-bold text-gray-900 mb-2">Excluir Registro</h3>
             <p className="text-gray-600 mb-6">Tem certeza que deseja excluir este registro financeiro? Esta ação não poderá ser desfeita.</p>
             <div className="flex justify-center space-x-3">
-              <button 
+              <button
                 onClick={() => setDeleteConfirmId(null)}
                 className="px-6 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors font-medium"
               >
                 Cancelar
               </button>
-              <button 
+              <button
                 onClick={confirmDelete}
                 className="px-6 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors font-medium"
               >

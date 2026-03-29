@@ -235,25 +235,36 @@ app.post('/api/themes',
         const mainFile = files?.['file']?.[0];
         const coverFile = files?.['cover']?.[0];
 
-        if (!mainFile) return res.status(400).json({ error: 'Arquivo principal obrigatório.' });
-
         try {
-            const fileUrl = await uploadToSupabase(mainFile.buffer, mainFile.originalname, mainFile.mimetype);
+            let fileUrl = '';
+            let fileType = '';
+            if (mainFile) {
+                fileUrl = await uploadToSupabase(mainFile.buffer, mainFile.originalname, mainFile.mimetype);
+                fileType = mainFile.mimetype;
+            }
+
             const insertData: any = {
-                title, speaker: speaker || null, event_date: event_date || null,
-                file_type: mainFile.mimetype, file_url: fileUrl,
+                title: String(title || '').trim(),
+                speaker: String(speaker || '').trim(),
+                event_date: String(event_date || '').trim(),
+                file_type: fileType,
+                file_url: fileUrl,
             };
+
             if (coverFile) {
-                try { insertData.cover_image_url = await uploadToSupabase(coverFile.buffer, coverFile.originalname, coverFile.mimetype); }
-                catch { /* cover column may not exist, ignore */ }
+                try { 
+                    insertData.cover_image_url = await uploadToSupabase(coverFile.buffer, coverFile.originalname, coverFile.mimetype); 
+                } catch (e) { console.warn('Cover upload failed:', e); }
             }
 
             let { data, error } = await supabase.from('themes').insert([insertData]).select('id').single();
+            
             if (error && insertData.cover_image_url) {
                 const fallback = { ...insertData }; delete fallback.cover_image_url;
                 const retry = await supabase.from('themes').insert([fallback]).select('id').single();
                 data = retry.data; error = retry.error;
             }
+
             if (error) return res.status(400).json({ error: error.message });
             res.json({ id: data!.id });
         } catch (err: any) {
@@ -261,6 +272,27 @@ app.post('/api/themes',
         }
     }
 );
+
+app.post('/api/themes/bulk', async (req, res) => {
+    const { titles } = req.body;
+    if (!titles || !Array.isArray(titles)) {
+        return res.status(400).json({ error: 'Lista de títulos obrigatória.' });
+    }
+
+    const insertData = titles.map(title => ({
+        title: String(title || '').trim(),
+        speaker: '',
+        event_date: '',
+        file_type: '',
+        file_url: '',
+        created_at: new Date().toISOString()
+    }));
+
+    const { data, error } = await supabase.from('themes').insert(insertData).select('id');
+
+    if (error) return res.status(400).json({ error: error.message });
+    res.json({ success: true, count: data?.length || 0 });
+});
 
 app.put('/api/themes/:id',
     upload.fields([{ name: 'file', maxCount: 1 }, { name: 'cover', maxCount: 1 }]),
